@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="App">
+<title>App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link id="touchicon" rel="apple-touch-icon">
+<link id="favicon" rel="icon">
+<style>
+:root{
+  --bg:#000;--panel:#161616;--line:#2a2a2a;--text:#f2f2f2;--dim:#8a8a8a;--red:#e1121b;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  font-family:"Baloo 2",ui-rounded,"Segoe UI",system-ui,sans-serif;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--text);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+
+/* Start */
+#splash{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;z-index:50;transition:opacity .35s}
+#splash.gone{opacity:0;pointer-events:none}
+.logo{width:120px;height:120px;border-radius:26px;background:#000;border:2px solid #222;display:grid;place-items:center;font-weight:800;font-size:96px;line-height:1;color:var(--red);padding-top:12px}
+.bar{width:160px;height:8px;border-radius:8px;background:#222;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red);border-radius:8px;animation:load 1.1s ease-out forwards}
+@keyframes load{to{width:100%}}
+
+/* Kopf */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);padding:10px 12px 8px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px}
+.mini{width:40px;height:40px;border-radius:10px;border:1.5px solid #2a2a2a;display:grid;place-items:center;color:var(--red);font-weight:800;font-size:28px;line-height:1;flex:none}
+.count{color:var(--dim);font-size:15px;flex:1}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.pick{position:relative;overflow:hidden;display:inline-block}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:200px;cursor:pointer}
+.cam{padding:6px 12px 4px}
+.add:focus-within{outline:3px solid #fff;outline-offset:2px}
+#drop{position:fixed;inset:0;border:4px dashed var(--red);background:rgba(225,18,27,.12);display:none;z-index:40;pointer-events:none}
+#drop.on{display:block}
+.add{cursor:pointer;user-select:none;background:var(--red);color:#fff;font-weight:700;font-size:18px;border-radius:999px;padding:6px 18px 4px;flex:none}
+.filters{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));z-index:20}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;flex-direction:column;align-items:center;min-width:62px;padding:6px 6px 2px;border-radius:14px;border:1.5px solid var(--line);font-size:13px;color:var(--dim)}
+.chip span{font-size:28px;line-height:1.1}
+.chip[aria-pressed="true"]{border-color:var(--red);color:var(--text);background:#1a0506}
+
+/* Raster */
+main{padding:4px 4px 40px}
+.month{font-weight:700;font-size:18px;padding:14px 8px 6px;color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:var(--gap,3px)}
+.tile{position:relative;aspect-ratio:1;overflow:hidden;background:#111;border-radius:4px}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .heart{position:absolute;right:4px;bottom:2px;font-size:var(--ico,20px);line-height:1;filter:drop-shadow(0 1px 2px #000)}
+.tile .cat{position:absolute;left:5px;top:3px;font-size:var(--ico,18px);line-height:1;filter:drop-shadow(0 1px 2px #000)}
+.empty{text-align:center;color:var(--dim);padding:80px 24px;font-size:20px;line-height:1.4}
+.empty b{display:block;color:var(--text);font-size:26px;margin-bottom:6px}
+
+/* Datum seitlich */
+#datebadge{position:fixed;right:10px;top:50%;transform:translateY(-50%);background:var(--red);color:#fff;font-weight:700;font-size:16px;padding:6px 12px 4px;border-radius:999px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
+#datebadge.show{opacity:1}
+
+/* Einzelbild */
+#viewer{position:fixed;inset:0;background:#000;z-index:30;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#viewer.open{display:flex}
+.vtop{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
+.vbtn{font-size:30px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center}
+.vdate{color:var(--dim);font-size:16px}
+.vimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px}
+.vimg img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.vcats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+.vcats button{display:flex;flex-direction:column;align-items:center;padding:8px 4px 4px;border-radius:16px;border:2px solid var(--line);font-size:15px;color:var(--dim)}
+.vcats button span{font-size:40px;line-height:1.1}
+.vcats button[aria-pressed="true"]{border-color:var(--red);background:#1a0506;color:var(--text)}
+.vdel{color:var(--dim);font-size:34px;line-height:1;padding:6px 18px 12px;align-self:center;background:none;border:0;cursor:pointer}
+.vdel:active{transform:scale(.9)}
+@media (prefers-reduced-motion:reduce){.bar i{animation-duration:.01s}#splash{transition:none}}
+
+#ask{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:999}
+#ask.open{display:flex}
+.askbox{background:#161616;border:2px solid #e02020;border-radius:20px;padding:26px;max-width:320px;text-align:center}
+.askbox p{color:#fff;font-size:22px;margin:0 0 20px}
+.askrow{display:flex;gap:14px}
+.askrow button{flex:1;font-family:inherit;font-size:20px;padding:16px 10px;border:0;border-radius:14px;cursor:pointer}
+#askNo{background:#333;color:#fff}
+#askYes{background:#e02020;color:#fff}
+
+.vgrip{display:block;width:100%;background:none;border:0;padding:10px 0 4px;cursor:pointer}
+.vgrip i{display:block;width:54px;height:5px;margin:0 auto;border-radius:3px;background:#555}
+#viewer.collapsed .vcats,#viewer.collapsed .vdel{display:none}
+.vimg{touch-action:none;overflow:hidden}
+.vimg img{transform-origin:center center;will-change:transform}
+
+.selbar-top{display:flex;justify-content:flex-end;gap:8px;padding:0 12px 6px}
+.selbtn{background:#1a1a1a;color:var(--dim);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-family:inherit;font-size:14px;cursor:pointer}
+.selbtn.on{background:var(--red);color:#fff;border-color:var(--red)}
+.tile.sel{outline:4px solid var(--red);outline-offset:-4px}
+.tile .tick{position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:none;align-items:center;justify-content:center;font-size:16px}
+#main.selecting .tile .tick{display:flex}
+#main.selecting .tile.sel .pick{background:var(--red)}
+#selbar{position:fixed;left:0;right:0;bottom:0;background:#141414;border-top:2px solid var(--red);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;gap:8px;z-index:40}
+#selbar.open{display:flex}
+#selcount{color:#fff;font-size:15px}
+.selcats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.selcats button{font-size:26px;padding:8px 0;border:1px solid var(--line);border-radius:12px;background:#1a1a1a;cursor:pointer}
+#selcancel{background:#333;color:#fff;border:0;border-radius:12px;padding:12px;font-family:inherit;font-size:16px;cursor:pointer}
+#main{padding-bottom:84px}
+#selbar{bottom:0}
+.broken{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#888;font-size:13px;text-align:center;gap:2px;padding:6px}
+.broken small{font-size:11px;color:#666}
+#main.dense .cat,#main.dense .heart{display:none}
+html,body,#main{touch-action:pan-x pan-y}
+
+/* ===== Mosaik ===== */
+#mosaik .mzBtn,#mzModal .mzBtn{transition:transform .06s ease, box-shadow .12s ease}
+#mosaik .mzBtn:not(:disabled):active,#mzModal .mzBtn:not(:disabled):active{transform:translateY(2px) scale(.98);box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+#mosaik .mzBtn.gespeichert,#mzModal .mzBtn.gespeichert{box-shadow:0 0 0 3px #2ecc40;}
+#mzVorschau{cursor:zoom-in}
+#mosaik{position:fixed;inset:0;background:#000;z-index:50;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px));touch-action:pan-y}
+#mosaik.open{display:block}
+#mosaik .mzWrap{max-width:760px;margin:0 auto}
+#mosaik .mzKopf{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#mosaik h2{font-size:22px;margin:0;flex:1}
+#mosaik .mzFeld{padding:10px 0 12px;border-bottom:1px solid var(--line)}
+#mosaik .mzTitel{display:block;margin-bottom:8px;font-size:16px}
+#mosaik .mzBtn{position:relative;overflow:hidden;display:inline-block;background:var(--red);color:#fff;border:0;border-radius:12px;
+  padding:10px 16px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;margin:0 6px 6px 0;vertical-align:top;line-height:1.2;box-sizing:border-box}
+#mosaik .mzBtn:disabled{background:#444;color:#999;cursor:default}
+#mosaik .mzBtn.grau{background:#333}
+#mosaik .mzBtn input{position:absolute;inset:0;opacity:0;font-size:200px;cursor:pointer}
+#mosaik .mzKlein{color:var(--dim);font-size:14px;margin-top:4px}
+#mosaik input[type=range]{width:100%;accent-color:var(--red)}
+#mzZielThumb{display:none;width:72px;height:72px;object-fit:cover;border:2px solid var(--red);border-radius:8px;vertical-align:middle;margin-left:6px}
+#mzWahl{display:none;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;margin-top:8px;max-height:260px;overflow-y:auto}
+#mzWahl.open{display:grid}
+#mzWahl img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;cursor:pointer}
+#mzGalerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:5px;margin-top:8px;max-height:300px;overflow-y:auto}
+#mzGalerie .mzK{position:relative;cursor:pointer}
+#mzGalerie img{width:100%;aspect-ratio:1;object-fit:cover;border:3px solid transparent;border-radius:5px;box-sizing:border-box;display:block}
+#mzGalerie img.gut{border-color:#2ecc40}
+#mzGalerie img.mittel{border-color:#fff}
+#mzGalerie img.schwach{border-color:#444;opacity:.4}
+#mzGalerie .mzM{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.65);
+  display:none;align-items:center;justify-content:center;font-size:14px}
+#mzGalerie .behalten .mzM,#mzGalerie .raus .mzM{display:flex}
+#mzGalerie .behalten img{border-color:#2ecc40!important;opacity:1!important}
+#mzGalerie .raus img{opacity:.25!important;filter:grayscale(1);border-color:var(--red)!important}
+#mzLegende{display:none;font-size:13px;color:#ccc;margin-top:6px;line-height:1.7}
+#mzLegende i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:middle;margin-right:4px}
+#mzStatus{color:#bbb;margin-top:10px;min-height:1.2em}
+#mzVorschau{display:none;max-width:100%;border:1px solid #fff;margin-top:12px;border-radius:4px}
+#mzAnalyse{display:none;margin-top:12px;padding:10px 12px;border:1px solid var(--red);border-radius:8px;background:#140406;line-height:1.5}
+#mzAnalyse b.t{color:var(--red);display:block;margin-bottom:4px}
+#mzSpinner{display:none;margin-top:10px;align-items:center;gap:10px;color:#bbb}
+#mzSpinner.aktiv{display:flex;align-items:center;width:100%}
+#mzSpinner i{width:20px;height:20px;border:3px solid #444;border-top-color:var(--red);border-radius:50%;animation:mzdreh .8s linear infinite}
+@keyframes mzdreh{to{transform:rotate(360deg)}}
+#mzModal{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;display:none;flex-direction:column;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))}
+#mzModal.aktiv{display:flex}
+#mzBuehne{position:relative;flex:1;min-height:0;background:#111;border:1px solid #fff;border-radius:6px;overflow:hidden;touch-action:none}
+#mzBuehne canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+#mzModal .mzLeiste{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding-top:10px}
+
+/* ===== Menü + Speicher ===== */
+.menubtn{position:relative;flex:none;width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:#111;color:#fff;font-size:22px;line-height:1;cursor:pointer;font-family:inherit}
+.menubtn.ok::after,.menubtn.warn::after{content:"";position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;border:2px solid #000}
+.menubtn.ok::after{background:#2ecc40}.menubtn.warn::after{background:#f5a623}
+#menu{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:70;display:none}
+#menu.open{display:block}
+#menu .mbox{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));right:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px;min-width:250px}
+#menu .mbox button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:var(--text);font-family:inherit;font-size:18px;padding:12px 14px;border-radius:10px;cursor:pointer;text-align:left}
+#menu .mbox button:active{background:#262626}
+#speicher{position:fixed;inset:0;background:#000;z-index:80;display:none;overflow-y:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px))}
+#speicher.open{display:block}
+#speicher .spWrap{max-width:640px;margin:0 auto}
+#speicher .spKopf{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#speicher h2{flex:1;margin:0;font-size:22px}
+#speicher .spFeld{padding:12px 0;border-bottom:1px solid var(--line)}
+#speicher label{display:block;margin-bottom:6px}
+#speicher input[type=text]{width:100%;box-sizing:border-box;background:#111;color:#fff;border:1px solid #444;border-radius:10px;padding:10px 12px;font-family:inherit;font-size:16px}
+#speicher .spBtn{background:var(--red);color:#fff;border:0;border-radius:12px;padding:10px 16px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;margin:0 6px 6px 0;transition:transform .06s}
+#speicher .spBtn:active:not(:disabled){transform:translateY(2px) scale(.98)}
+#speicher .spBtn.grau{background:#333}
+#speicher .spBtn:disabled{background:#444;color:#999;cursor:default}
+#speicher .spKlein{color:var(--dim);font-size:14px;margin-top:6px;line-height:1.5}
+#spStatus{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#111;line-height:1.5}
+#spWarn{display:none;margin:10px 0;padding:10px 12px;border:1px solid #f5a623;border-radius:10px;color:#f5d08a;line-height:1.5}
+#speicher .spCode{display:flex;align-items:center;gap:8px;margin-top:6px}
+#speicher .spCode code{flex:1;background:#111;border:1px solid #333;border-radius:8px;padding:8px 10px;font-size:13px;word-break:break-all;color:#ddd}
+#speicher .spKopie{background:#333;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px;cursor:pointer;flex:none}
+#speicher ol{padding-left:20px;line-height:1.6;color:#ccc;margin:6px 0 0}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="logo">N</div><div class="bar"><i></i></div></div>
+
+<header>
+  <div class="top">
+    <div class="mini" aria-hidden="true">N</div>
+    <div class="count" id="count">0 Bilder</div>
+    <span class="add pick">🖼️ Bilder<input type="file" id="file" accept="image/*" multiple aria-label="Bilder aus der Galerie holen"></span>
+    <span class="add pick cam">📷<input type="file" id="cam" accept="image/*" capture="environment" aria-label="Foto mit der Kamera machen"></span>
+    <button id="menuBtn" class="menubtn" aria-label="Menü">☰</button>
+  </div>
+</header>
+
+<div class="selbar-top"><button id="mzOpen" class="selbtn">🧩 Mosaik</button><button id="selToggle" class="selbtn">✓ Auswählen</button></div>
+<main id="main"></main>
+<div id="selbar"><span id="selcount">0</span>
+<div class="selcats" id="selcats"></div>
+<button id="selcancel">Fertig</button></div>
+<div id="datebadge"></div>
+<div id="drop"></div>
+
+<nav class="filters" id="filters" role="toolbar" aria-label="Filter"></nav>
+
+<div id="viewer" role="dialog" aria-modal="true">
+  <div class="vtop">
+    <button class="vbtn" id="vclose" aria-label="Zurück">✕</button>
+    <span class="vdate" id="vdate"></span>
+    <button class="vbtn" id="vfav" aria-label="Favorit">🤍</button>
+  </div>
+  <div class="vimg"><img id="vimg" alt=""></div>
+  <button class="vgrip" id="vgrip" aria-label="Kategorien ein- oder ausblenden"><i></i></button>
+  <div class="vcats" id="vcats"></div>
+  <button class="vdel" id="vdel" aria-label="Bild löschen">🗑️</button>
+</div>
+
+<div id="ask"><div class="askbox"><p>Dieses Bild wirklich löschen?</p>
+<div class="askrow"><button id="askNo">Nein</button><button id="askYes">Ja, löschen</button></div></div></div>
+<div id="mosaik" role="dialog" aria-modal="true" aria-label="Foto-Mosaik"><div class="mzWrap">
+  <div class="mzKopf"><h2>🧩 Foto-Mosaik</h2><button class="mzBtn grau" id="mzZu">✕ Zurück</button></div>
+
+  <div class="mzFeld">
+    <span class="mzTitel">1. Zielbild – das große Bild</span>
+    <button class="mzBtn" id="mzAusApp">Aus der App wählen</button>
+    <span class="mzBtn grau">Neues Bild<input type="file" id="mzZielDatei" accept="image/*" aria-label="Zielbild vom Gerät wählen"></span>
+    <img id="mzZielThumb" alt="Zielbild">
+    <div class="mzKlein" id="mzZielName">Noch kein Zielbild gewählt</div>
+    <div id="mzWahl"></div>
+  </div>
+
+  <div class="mzFeld">
+    <span class="mzTitel">2. Kachelbilder – aus der App, plus neue vom Gerät</span>
+    <span class="mzBtn grau">+ Neue Bilder dazu<input type="file" id="mzKachelDatei" accept="image/*" multiple aria-label="Neue Kachelbilder vom Gerät dazuladen"></span>
+    <div class="mzKlein" id="mzKachelInfo">Lade Bilder…</div>
+    <div id="mzLegende"><i style="background:#2ecc40"></i>passt gut &nbsp; <i style="background:#fff"></i>passt teilweise &nbsp; <i style="background:#444"></i>wird kaum gebraucht<br>Antippen: ✓ behalten · ✕ rauslassen</div>
+    <div id="mzGalerie"></div>
+  </div>
+
+  <div class="mzFeld"><label class="mzTitel" for="mzRaster">Kacheln pro Zeile: <b id="mzRasterW">40</b></label>
+    <input type="range" id="mzRaster" min="10" max="120" value="40"></div>
+  <div class="mzFeld"><label class="mzTitel" for="mzStich">Farbstich: <b id="mzStichW">0.30</b></label>
+    <input type="range" id="mzStich" min="0" max="100" value="30"></div>
+  <div class="mzFeld"><label class="mzTitel" for="mzStrafe">Wiederholungsbremse: <b id="mzStrafeW">10</b></label>
+    <input type="range" id="mzStrafe" min="0" max="60" value="10"></div>
+  <div class="mzFeld"><label class="mzTitel" for="mzHq">Kachelgröße für hohe Auflösung (px): <b id="mzHqW">120</b></label>
+    <input type="range" id="mzHq" min="40" max="250" step="10" value="120"></div>
+
+  <div style="margin-top:14px"><button class="mzBtn" id="mzLos">Vorschau erzeugen</button></div>
+  <div id="mzStatus">Zielbild wählen, dann Vorschau erzeugen.</div>
+  <canvas id="mzVorschau"></canvas>
+  <div id="mzAnalyse"></div>
+  <div style="margin-top:12px">
+    <button class="mzBtn" id="mzHqBtn" disabled>In hoher Auflösung rendern</button>
+    <button class="mzBtn" id="mzSpeichern2" disabled>Als Bild speichern</button>
+  </div>
+  <div id="mzSpinner"><i></i><span id="mzSpinnerText">Rendere…</span><button class="mzBtn grau" id="mzAbbruch" style="margin:0 0 0 auto">Abbrechen</button></div>
+</div></div>
+
+<div id="mzModal" role="dialog" aria-modal="true" aria-label="Mosaik ansehen">
+  <div id="mzBuehne"><canvas id="mzCanvas"></canvas></div>
+  <div class="mzLeiste"><button class="mzBtn" id="mzSpeichern">Als Bild speichern</button><button class="mzBtn grau" id="mzModalZu">Zurück</button></div>
+</div>
+<div id="menu"><div class="mbox" role="menu">
+  <button id="menuSpeicher" role="menuitem"><span>☁️</span>Speicher verbinden</button>
+</div></div>
+
+<div id="speicher" role="dialog" aria-modal="true" aria-label="Speicher verbinden"><div class="spWrap">
+  <div class="spKopf"><h2>☁️ Speicher verbinden</h2><button class="spBtn grau" id="spZu">✕ Zurück</button></div>
+  <div class="spKlein">Mit Google Drive sind die Bilder auf Handy und Tablet gleich. Neue Bilder, Kategorien, Herzen und Löschen werden automatisch abgeglichen.</div>
+  <div id="spStatus"></div>
+  <div id="spWarn">Diese Seite läuft nicht über eine Webadresse (https://…). Die Google-Anmeldung funktioniert erst, wenn die App z. B. über GitHub Pages erreichbar ist.</div>
+  <div class="spFeld"><label for="spClient">Google-Client-ID</label>
+    <input type="text" id="spClient" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false"></div>
+  <div class="spFeld"><label for="spOrdner">Drive-Ordner (Link, freiwillig)</label>
+    <input type="text" id="spOrdner" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" spellcheck="false">
+    <div class="spKlein">Leer lassen: Die App legt im Drive den Ordner „Noahs App Bilder“ an.</div></div>
+  <div style="margin-top:14px">
+    <button class="spBtn" id="spAnmelden">Speichern und mit Google anmelden</button>
+    <button class="spBtn grau" id="spAbgleich" disabled>Jetzt abgleichen</button>
+    <button class="spBtn grau" id="spAbmelden">Abmelden</button>
+  </div>
+  <div class="spFeld"><span class="spKlein">Für die Einrichtung in der Google Cloud Console:</span>
+    <div class="spKlein">Autorisierte JavaScript-Quelle</div>
+    <div class="spCode"><code id="spAdresse"></code><button class="spKopie" data-ziel="spAdresse">Kopieren</button></div>
+    <div class="spKlein">Autorisierte Weiterleitungs-URI</div>
+    <div class="spCode"><code id="spRueck"></code><button class="spKopie" data-ziel="spRueck">Kopieren</button></div>
+    <ol>
+      <li>Projekt anlegen und „Google Drive API“ aktivieren.</li>
+      <li>OAuth-Zustimmungsbildschirm: „Extern“, eigenes Konto als Testnutzer.</li>
+      <li>Anmeldedaten → OAuth-Client-ID → „Webanwendung“, die beiden Adressen oben eintragen.</li>
+      <li>Client-ID hier einfügen und anmelden. Auf jedem Gerät einmal.</li>
+    </ol></div>
+</div></div>
+<script>
+const CATS=[
+  {id:"spielzeug",name:"Spielzeuge",icon:"🧸"},
+  {id:"haus",name:"Häuser",icon:"🏠"},
+  {id:"auto",name:"Autos",icon:"🚗"},
+  {id:"urlaub",name:"Urlaub",icon:"🏖️"},
+  {id:"mama",name:"Mama",icon:"👩"},
+  {id:"papa",name:"Papa",icon:"👨"},
+  {id:"noah",name:"Noah",icon:"🧒"},
+  {id:"schule",name:"Schule",icon:"🎒"},
+  {id:"levi",name:"Levi",icon:"👦"},
+  {id:"familie",name:"Familie",icon:"👨‍👩‍👧‍👦"}
+];
+const MONTHS=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+let items=[],filter=null,favOnly=false,current=null,cols=3,urls=new Map();
+let selMode=false,selected=new Set();
+
+/* --- Speicher (IndexedDB, nur auf diesem Gerät) --- */
+let db=null;
+function openDB(){return new Promise(res=>{setTimeout(res,1500);try{const r=indexedDB.open("noahs-app",1);
+  r.onupgradeneeded=()=>r.result.createObjectStore("bilder",{keyPath:"id"});
+  r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res();r.onblocked=()=>res();}catch(e){res()}})}
+function tx(mode){return db.transaction("bilder",mode).objectStore("bilder")}
+function loadAll(){return new Promise(res=>{if(!db)return res([]);setTimeout(()=>res([]),1500);try{const r=tx("readonly").getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>res([])}catch(e){res([])}})}
+function save(it){try{if(db)tx("readwrite").put(it)}catch(e){}}
+function remove(id){try{if(db)tx("readwrite").delete(id)}catch(e){}}
+function urlOf(it,thumb){const b=(thumb&&it.thumb instanceof Blob&&it.thumb.size)?it.thumb:it.blob;
+  if(!(b instanceof Blob)||b.size===0)return "";
+  const key=it.id+(b===it.thumb?"_t":"");
+  if(!urls.has(key)){try{urls.set(key,URL.createObjectURL(b))}catch(e){return ""}}return urls.get(key)}
+
+/* --- Filterleiste --- */
+function renderFilters(){
+  const f=document.getElementById("filters");f.innerHTML="";
+  const mk=(icon,label,pressed,fn)=>{const b=document.createElement("button");b.className="chip";
+    b.setAttribute("aria-pressed",pressed);b.innerHTML=`<span>${icon}</span>${label}`;b.onclick=fn;f.appendChild(b)};
+  const favN=items.filter(i=>i.fav).length;
+  mk("🖼️","Alle "+items.length,!filter&&!favOnly,()=>{filter=null;favOnly=false;render()});
+  mk("❤️","Herz "+favN,favOnly,()=>{favOnly=!favOnly;render()});
+  CATS.forEach(c=>{const n=items.filter(i=>i.cat===c.id).length;
+    mk(c.icon,c.name+" "+n,filter===c.id,()=>{filter=filter===c.id?null:c.id;render()})});
+}
+
+/* --- Raster --- */
+function render(){
+  renderFilters();
+  const m=document.getElementById("main");m.innerHTML="";
+  let list=items.filter(i=>(!filter||i.cat===filter)&&(!favOnly||i.fav)).sort((a,b)=>b.date-a.date);
+  document.getElementById("count").textContent=list.length+(list.length===1?" Bild":" Bilder");
+  if(!items.length){m.innerHTML='<div class="empty"><b>Noch leer</b>Tipp oben auf „+ Bilder“ und hol dir deine Fotos und Screenshots rein.</div>';return}
+  if(!list.length){m.innerHTML='<div class="empty"><b>Hier ist nichts</b>Kein Bild in dieser Auswahl. Tipp auf „Alle“.</div>';return}
+  let key=null,grid=null;
+  list.forEach(it=>{
+    const d=new Date(it.date),k=d.getFullYear()+"-"+d.getMonth();
+    if(k!==key){key=k;const h=document.createElement("div");h.className="month";
+      h.textContent=MONTHS[d.getMonth()]+" "+d.getFullYear();m.appendChild(h);
+      grid=document.createElement("div");grid.className="grid";m.appendChild(grid)}
+    const t=document.createElement("button");t.className="tile";t.dataset.date=it.date;t.dataset.id=it.id;
+    const c=CATS.find(c=>c.id===it.cat);
+    const u=urlOf(it,true);
+    t.innerHTML=`${u?`<img loading="lazy" src="${u}" alt="">`:`<span class="broken">⚠️<br>Bild fehlt<br><small>antippen zum Entfernen</small></span>`}${c?`<span class="cat">${c.icon}</span>`:""}${it.fav?'<span class="heart">❤️</span>':""}<span class="tick">${selected.has(it.id)?"✓":""}</span>`;
+    if(!u){t.onclick=()=>{remove(it.id);items=items.filter(x=>x!==it);render()};grid.appendChild(t);return}
+    if(selected.has(it.id))t.classList.add("sel");
+    t.onclick=()=>{if(selMode){toggleSel(it);}else{openViewer(it);}};
+    let lp=null;
+    const startLP=()=>{lp=setTimeout(()=>{lp=null;shareImage(it)},550)};
+    const cancelLP=()=>{if(lp){clearTimeout(lp);lp=null}};
+    t.addEventListener("touchstart",startLP,{passive:true});
+    t.addEventListener("touchend",cancelLP);t.addEventListener("touchmove",cancelLP);
+    t.addEventListener("contextmenu",e=>{e.preventDefault();shareImage(it)});
+    grid.appendChild(t);
+  });
+  m.style.setProperty("--cols",cols);
+}
+
+/* --- Import --- */
+function addFiles(files,fromCam){
+  const list=[...(files||[])].filter(f=>f&&((f.type||"").startsWith("image/")||/\.(jpe?g|png|gif|webp|heic|heif|bmp)$/i.test(f.name||"")));
+  if(!list.length)return;
+  Promise.all(list.map(async f=>{
+    let blob=f;
+    try{const buf=await f.arrayBuffer();blob=new Blob([buf],{type:f.type||"image/jpeg"})}catch(e){}
+    let thumb=blob;try{thumb=await makeThumb(blob)}catch(e){}
+    const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),blob,thumb,date:f.lastModified||Date.now(),cat:null,fav:false};
+    items.push(it);save(it);return it})).then(added=>{
+    filter=null;favOnly=false;render();window.scrollTo(0,0);
+    if(fromCam&&added.length)openViewer(added[added.length-1],true);
+  });
+}
+["file","cam"].forEach(id=>{const el=document.getElementById(id);
+  const go=e=>{if(!e.target.files||!e.target.files.length)return;addFiles(e.target.files,id==="cam");e.target.value=""};
+  el.addEventListener("change",go);el.addEventListener("input",go)});
+/* Ziehen & Ablegen und Einfügen am Computer */
+const drop=document.getElementById("drop");
+addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("on")});
+addEventListener("dragleave",e=>{if(!e.relatedTarget)drop.classList.remove("on")});
+addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("on");addFiles(e.dataTransfer.files)});
+addEventListener("paste",e=>{addFiles([...(e.clipboardData?.items||[])].map(i=>i.getAsFile()).filter(Boolean))});
+
+/* --- Einzelbild --- */
+function openViewer(it,showCats){current=it;
+  const vi=document.getElementById("vimg");delete vi.dataset.retry;vi.src=urlOf(it);
+  const d=new Date(it.date);document.getElementById("vdate").textContent=d.getDate()+". "+MONTHS[d.getMonth()]+" "+d.getFullYear();
+  drawViewer();const vw=document.getElementById("viewer");vw.classList.toggle("collapsed",!showCats);vw.classList.add("open")}
+function drawViewer(){
+  document.getElementById("vfav").textContent=current.fav?"❤️":"🤍";
+  const v=document.getElementById("vcats");v.innerHTML="";
+  CATS.forEach(c=>{const b=document.createElement("button");b.setAttribute("aria-pressed",current.cat===c.id);
+    b.innerHTML=`<span>${c.icon}</span>${c.name}`;
+    b.onclick=()=>{current.cat=current.cat===c.id?null:c.id;save(current);drawViewer()};v.appendChild(b)})}
+document.getElementById("vfav").onclick=()=>{current.fav=!current.fav;save(current);drawViewer()};
+document.getElementById("vclose").onclick=()=>{vreset();document.getElementById("viewer").classList.remove("open");render()};
+document.getElementById("vdel").onclick=()=>{document.getElementById("ask").classList.add("open")};
+document.getElementById("askNo").onclick=()=>{document.getElementById("ask").classList.remove("open")};
+document.getElementById("askYes").onclick=()=>{document.getElementById("ask").classList.remove("open");
+  remove(current.id);items=items.filter(i=>i!==current);document.getElementById("viewer").classList.remove("open");render()};
+
+/* --- Zoomen mit zwei Fingern (und Strg + Mausrad) --- */
+let pinchStart=0,colsStart=3;
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+function setCols(n){cols=Math.min(16,Math.max(1,n));const m=document.getElementById("main");
+  m.style.setProperty("--cols",cols);m.style.setProperty("--gap",cols>=8?"1px":"3px");
+  /* Icongröße an die tatsächliche Kachelbreite koppeln; erst ausblenden, wenn sie nicht mehr erkennbar wären */
+  const tile=(m.clientWidth||window.innerWidth)/cols;
+  const ico=Math.max(10,Math.min(26,Math.round(tile*0.2)));
+  m.style.setProperty("--ico",ico+"px");
+  m.classList.toggle("dense",tile<48)}
+window.addEventListener("resize",()=>setCols(cols));
+document.addEventListener("touchstart",e=>{if(e.touches.length===2){pinchStart=dist(e.touches);colsStart=cols}},{passive:true});
+document.addEventListener("touchmove",e=>{if(e.touches.length===2&&pinchStart&&!document.getElementById("viewer").classList.contains("open")&&!document.getElementById("mosaik").classList.contains("open")&&!document.getElementById("speicher").classList.contains("open")){
+  e.preventDefault();const r=dist(e.touches)/pinchStart;setCols(Math.round(colsStart/r))}},{passive:false});
+document.addEventListener("touchend",()=>{pinchStart=0});
+document.addEventListener("gesturestart",e=>e.preventDefault());
+document.addEventListener("wheel",e=>{if(e.ctrlKey&&!document.getElementById("mosaik").classList.contains("open")){e.preventDefault();setCols(cols+(e.deltaY>0?1:-1))}},{passive:false});
+
+/* --- Monat/Jahr beim Scrollen --- */
+let hideT;const badge=document.getElementById("datebadge");
+window.addEventListener("scroll",()=>{
+  const tiles=document.querySelectorAll(".tile");let first=null;
+  for(const t of tiles){if(t.getBoundingClientRect().bottom>140){first=t;break}}
+  if(!first)return;const d=new Date(+first.dataset.date);
+  badge.textContent=MONTHS[d.getMonth()].slice(0,3)+" "+d.getFullYear();badge.classList.add("show");
+  clearTimeout(hideT);hideT=setTimeout(()=>badge.classList.remove("show"),900);
+},{passive:true});
+
+/* --- Icon fürs Handy (schwarz mit rotem N) --- */
+function makeIcon(){try{const c=document.createElement("canvas");c.width=c.height=180;const x=c.getContext("2d");
+  x.fillStyle="#000";x.fillRect(0,0,180,180);x.fillStyle="#e1121b";x.font="800 150px 'Baloo 2', sans-serif";
+  x.textAlign="center";x.textBaseline="middle";x.fillText("N",90,104);const u=c.toDataURL("image/png");
+  document.getElementById("touchicon").href=u;document.getElementById("favicon").href=u;}catch(e){}}
+
+/* --- Start --- */
+(async()=>{
+  await Promise.all([openDB(),new Promise(r=>setTimeout(r,1100))]);
+  items=await loadAll();
+  try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))])}catch(e){}
+  makeIcon();render();setCols(cols);
+  document.getElementById("splash").classList.add("gone");
+  if(window.driveStart)driveStart();
+  backfillThumbs();
+})();
+
+/* --- Fehlende Vorschaubilder nachträglich erzeugen (schonend, eins nach dem anderen) --- */
+async function backfillThumbs(){
+  for(const it of items){
+    if(it.thumb instanceof Blob&&it.thumb.size)continue;
+    if(!(it.blob instanceof Blob)||!it.blob.size)continue;
+    try{it.thumb=await makeThumb(it.blob);save(it)}catch(e){}
+    await new Promise(r=>setTimeout(r,60));
+  }
+  render();
+}
+
+/* --- Kategorien ein- und ausklappen --- */
+document.getElementById("vgrip").onclick=()=>{document.getElementById("viewer").classList.toggle("collapsed")};
+
+/* --- Zoomen im geöffneten Bild --- */
+let vz=1,vx=0,vy=0,vpd=0,vzs=1,vpx=0,vpy=0,vsx=0,vsy=0,vpan=false;
+const vimgEl=document.getElementById("vimg"),vbox=document.querySelector(".vimg");
+function vapply(){if(vz<=1){vz=1;vx=0;vy=0}vimgEl.style.transform=`translate(${vx}px,${vy}px) scale(${vz})`}
+function vreset(){vz=1;vx=0;vy=0;vapply()}
+const vdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+const vmid=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2];
+vbox.addEventListener("touchstart",e=>{
+  if(e.touches.length===2){vpd=vdist(e.touches);vzs=vz;[vpx,vpy]=vmid(e.touches);vsx=vx;vsy=vy;e.preventDefault()}
+  else if(e.touches.length===1&&vz>1){vpan=true;vpx=e.touches[0].clientX;vpy=e.touches[0].clientY;vsx=vx;vsy=vy}
+},{passive:false});
+vbox.addEventListener("touchmove",e=>{
+  if(e.touches.length===2&&vpd){const r=vdist(e.touches)/vpd;vz=Math.min(6,Math.max(1,vzs*r));
+    const[mx,my]=vmid(e.touches);vx=vsx+(mx-vpx);vy=vsy+(my-vpy);vapply();e.preventDefault()}
+  else if(vpan&&e.touches.length===1){vx=vsx+(e.touches[0].clientX-vpx);vy=vsy+(e.touches[0].clientY-vpy);vapply();e.preventDefault()}
+},{passive:false});
+vbox.addEventListener("touchend",e=>{if(e.touches.length===0){vpd=0;vpan=false;if(vz<=1.02)vreset()}});
+let vlast=0;
+vbox.addEventListener("click",()=>{const n=Date.now();if(n-vlast<300){vz=vz>1?1:2.5;vx=0;vy=0;vapply()}vlast=n});
+vbox.addEventListener("wheel",e=>{if(!document.getElementById("viewer").classList.contains("open"))return;
+  e.preventDefault();vz=Math.min(6,Math.max(1,vz*(e.deltaY<0?1.12:0.89)));vapply()},{passive:false});
+
+/* --- Kategorien per Wischen nach unten wegschieben, nach oben zurückholen --- */
+(function(){
+  const vw=document.getElementById("viewer"),grip=document.getElementById("vgrip"),cats=document.getElementById("vcats");
+  let sy=0,act=false;
+  function start(y){sy=y;act=true}
+  function end(y){if(!act)return;act=false;const d=y-sy;
+    if(d>40)vw.classList.add("collapsed");
+    else if(d<-40)vw.classList.remove("collapsed")}
+  [grip,cats].forEach(el=>{
+    el.addEventListener("touchstart",e=>start(e.touches[0].clientY),{passive:true});
+    el.addEventListener("touchend",e=>end(e.changedTouches[0].clientY),{passive:true});
+  });
+  // Wenn eingeklappt: auch vom unteren Bildrand nach oben wischen holt sie zurück
+  const box=document.querySelector(".vimg");
+  box.addEventListener("touchstart",e=>{if(e.touches.length===1)start(e.touches[0].clientY)},{passive:true});
+  box.addEventListener("touchend",e=>{if(vz>1){act=false;return}
+    const y=e.changedTouches[0].clientY,d=y-sy;act=false;
+    if(d<-40)vw.classList.remove("collapsed");else if(d>40)vw.classList.add("collapsed")},{passive:true});
+})();
+
+/* --- Bild teilen (langes Drücken) --- */
+async function shareImage(it){
+  try{
+    const blob=it.blob;
+    const ext=(blob.type&&blob.type.split("/")[1])||"jpg";
+    const file=new File([blob],(it.name||"bild")+"."+ext,{type:blob.type||"image/jpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:"Noahs App"});return;
+    }
+    if(navigator.share){await navigator.share({title:"Noahs App",text:"Bild aus Noahs App"});return;}
+    // Fallback: Bild in neuem Tab öffnen, dann kann man es sichern
+    const u=URL.createObjectURL(blob);window.open(u,"_blank");
+  }catch(e){/* Nutzer hat abgebrochen o. Ä. */}
+}
+
+/* --- Mehrfachauswahl --- */
+function toggleSel(it){if(selected.has(it.id))selected.delete(it.id);else selected.add(it.id);render();updateSelbar()}
+function updateSelbar(){document.getElementById("selcount").textContent=selected.size+(selected.size===1?" Bild gewählt":" Bilder gewählt")}
+function renderSelcats(){const w=document.getElementById("selcats");w.innerHTML="";
+  CATS.forEach(c=>{const b=document.createElement("button");b.textContent=c.icon;b.title=c.name;
+    b.onclick=()=>{items.forEach(it=>{if(selected.has(it.id)){it.cat=c.id;save(it)}});exitSel()};w.appendChild(b)})}
+function enterSel(){selMode=true;selected.clear();document.getElementById("selToggle").classList.add("on");
+  document.getElementById("main").classList.add("selecting");document.getElementById("selbar").classList.add("open");
+  renderSelcats();updateSelbar();render()}
+function exitSel(){selMode=false;selected.clear();document.getElementById("selToggle").classList.remove("on");
+  document.getElementById("main").classList.remove("selecting");document.getElementById("selbar").classList.remove("open");render()}
+document.getElementById("selToggle").onclick=()=>{selMode?exitSel():enterSel()};
+document.getElementById("selcancel").onclick=exitSel;
+
+/* --- Ersatzweg, falls ein Bild nicht angezeigt werden kann --- */
+function toDataURL(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob)})}
+document.addEventListener("error",async e=>{const img=e.target;
+  if(!(img instanceof HTMLImageElement)||img.dataset.retry)return;img.dataset.retry="1";
+  const tile=img.closest(".tile");const id=tile&&tile.dataset.id;
+  const it=(id&&items.find(x=>x.id===id))||(img.id==="vimg"&&current);
+  if(!it)return;
+  try{const d=await toDataURL(it.blob);urls.set(it.id,d);img.src=d}
+  catch(err){if(tile){img.remove();const b=document.createElement("span");b.className="broken";
+    b.innerHTML="⚠️<br>Bild fehlt<br><small>antippen zum Entfernen</small>";tile.prepend(b);
+    tile.onclick=()=>{remove(it.id);items=items.filter(x=>x!==it);render()}}}
+},true);
+
+/* --- Kleines Vorschaubild erzeugen (für flüssiges Raster) --- */
+function makeThumb(blob){return new Promise(res=>{
+  const img=new Image();const u=URL.createObjectURL(blob);
+  img.onload=()=>{const max=320;let w=img.width,h=img.height;
+    const sc=Math.min(1,max/Math.max(w,h));w=Math.round(w*sc);h=Math.round(h*sc);
+    const c=document.createElement("canvas");c.width=w;c.height=h;
+    c.getContext("2d").drawImage(img,0,0,w,h);URL.revokeObjectURL(u);
+    c.toBlob(b=>res(b||blob),"image/jpeg",0.7)};
+  img.onerror=()=>{URL.revokeObjectURL(u);res(blob)};img.src=u});}
+
+/* ===================== Foto-Mosaik ===================== */
+(function(){
+const $m=id=>document.getElementById(id);
+let zielImg=null,kacheln=[],aktiv=[],wahl=[],ziele=[],spalten=0,zeilen=0,hqCanvas=null,eigeneZielURL=null,extra=[];
+
+[["mzRaster","mzRasterW"],["mzStich","mzStichW"],["mzStrafe","mzStrafeW"],["mzHq","mzHqW"]].forEach(([a,b])=>
+  $m(a).addEventListener("input",()=>{$m(b).textContent=a==="mzStich"?($m(a).value/100).toFixed(2):$m(a).value}));
+
+function ladeURL(u){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u})}
+function crop(ctx,img,dx,dy,dw,dh){const s=Math.min(img.width,img.height),sx=(img.width-s)/2,sy=(img.height-s)/2;
+  ctx.drawImage(img,sx,sy,s,s,dx,dy,dw,dh)}
+function katVon(r,g,b){
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,hell=(r+g+b)/3;
+  if(d<25){if(hell<60)return"sehr dunkle";if(hell<120)return"dunkelgraue";if(hell<200)return"hellgraue";return"sehr helle"}
+  let h;if(max===r)h=60*(((g-b)/d)%6);else if(max===g)h=60*(((b-r)/d)+2);else h=60*(((r-g)/d)+4);
+  if(h<0)h+=360;const st=hell<90?"dunkle ":(hell>190?"helle ":"");const t=v=>st+v;
+  if(h<20||h>=345)return t("rote");if(h<45)return t("orange");if(h<70)return t("gelbe");
+  if(h<160)return t("grüne");if(h<200)return t("türkise");if(h<255)return t("blaue");
+  if(h<290)return t("violette");return t("pinke")}
+function zaehle(f){const m={};for(const[r,g,b]of f){const k=katVon(r,g,b);m[k]=(m[k]||0)+1}return m}
+function luecken(zf,kf){const z=zaehle(zf),k=zaehle(kf),zN=zf.length,kN=kf.length,l=[];
+  for(const kat in z){const za=z[kat]/zN,ka=(k[kat]||0)/kN;if(za>.04&&ka<za*.6)l.push({kat,fehl:za-ka})}
+  l.sort((a,b)=>b.fehl-a.fehl);
+  if(!l.length)return"Eure Bilder decken alle Farbtöne gut ab. 👍";
+  return"Für ein schöneres Mosaik fehlen vor allem:<br>"+l.slice(0,5).map(x=>"• mehr <b>"+x.kat+"</b> Bilder").join("<br>")}
+function mittelfarbe(img){const cv=document.createElement("canvas");cv.width=24;cv.height=24;
+  const c=cv.getContext("2d");crop(c,img,0,0,24,24);const d=c.getImageData(0,0,24,24).data;
+  let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const n=d.length/4;return[r/n,g/n,b/n]}
+function zielAnteile(){const sp=40,ze=Math.max(1,Math.round(sp*zielImg.height/zielImg.width));
+  const cv=document.createElement("canvas");cv.width=sp;cv.height=ze;const c=cv.getContext("2d");c.drawImage(zielImg,0,0,sp,ze);
+  const d=c.getImageData(0,0,sp,ze).data,f=[];for(let i=0;i<d.length;i+=4)f.push([d[i],d[i+1],d[i+2]]);
+  const z=zaehle(f),a={};for(const k in z)a[k]=z[k]/f.length;return a}
+
+/* Kachelbilder = alle Bilder der App (kleine Vorschaubilder reichen völlig) */
+async function ladeKacheln(){
+  const alt=new Map(kacheln.map(k=>[k.id,k.zustand]));kacheln=[];
+  const liste=items.filter(it=>urlOf(it,true));
+  $m("mzKachelInfo").textContent="Lade "+liste.length+" Bilder…";
+  for(const it of liste){try{const img=await ladeURL(urlOf(it,true));const f=mittelfarbe(img);
+    kacheln.push({id:it.id,img,farbe:f,kat:katVon(...f),zustand:alt.get(it.id)||"neutral"})}catch(e){}}
+  for(const e of extra){kacheln.push({id:e.id,img:e.img,farbe:e.farbe,kat:e.kat,zustand:alt.get(e.id)||"neutral"})}
+  galerie()}
+
+function galerie(){
+  const g=$m("mzGalerie");g.innerHTML="";const ant=zielImg?zielAnteile():null;let gut=0,schwach=0;
+  for(const k of kacheln){const box=document.createElement("div");box.className="mzK";
+    const el=document.createElement("img");el.src=k.img.src;el.alt=k.kat;
+    if(ant){const a=ant[k.kat]||0;
+      if(a>=.08){el.className="gut";gut++;k.rang="gut"}else if(a>=.02){el.className="mittel";k.rang="mittel"}
+      else{el.className="schwach";schwach++;k.rang="schwach"}}
+    const mk=document.createElement("span");mk.className="mzM";box.append(el,mk);
+    const zeige=()=>{box.classList.toggle("behalten",k.zustand==="behalten");box.classList.toggle("raus",k.zustand==="raus");
+      mk.textContent=k.zustand==="behalten"?"✓":(k.zustand==="raus"?"✕":"")};zeige();
+    box.onclick=()=>{k.zustand=k.zustand==="neutral"?"behalten":(k.zustand==="behalten"?"raus":"neutral");zeige()};
+    g.appendChild(box)}
+  $m("mzLegende").style.display=ant&&kacheln.length?"block":"none";
+  $m("mzKachelInfo").textContent=kacheln.length<2
+    ?"Für ein Mosaik braucht ihr mindestens 2 Bilder in der App – je mehr, desto schöner."
+    :kacheln.length+" Bilder"+(ant?", davon "+gut+" passen gut, "+schwach+" werden kaum gebraucht":"")}
+
+async function setzeZiel(url,name){
+  try{zielImg=await ladeURL(url)}catch(e){$m("mzStatus").textContent="Das Zielbild konnte nicht geladen werden.";return}
+  $m("mzZielThumb").src=url;$m("mzZielThumb").style.display="inline-block";$m("mzZielName").textContent=name;
+  $m("mzWahl").classList.remove("open");galerie()}
+
+$m("mzAusApp").onclick=()=>{const w=$m("mzWahl");
+  if(w.classList.contains("open")){w.classList.remove("open");return}
+  w.innerHTML="";items.forEach(it=>{const u=urlOf(it,true);if(!u)return;const im=document.createElement("img");im.src=u;im.alt="";
+    im.onclick=()=>setzeZiel(urlOf(it)||u,"Bild aus der App");w.appendChild(im)});
+  if(!w.children.length){$m("mzZielName").textContent="In der App sind noch keine Bilder.";return}
+  w.classList.add("open")};
+
+$m("mzKachelDatei").addEventListener("change",async e=>{
+  const files=[...e.target.files];e.target.value="";if(!files.length)return;
+  $m("mzKachelInfo").textContent="Lade "+files.length+" neue Bilder…";
+  for(const f of files){try{const u=URL.createObjectURL(f);const img=await ladeURL(u);
+    const fa=mittelfarbe(img);extra.push({id:"x"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),img,farbe:fa,kat:katVon(...fa)})}catch(err){}}
+  await ladeKacheln()});
+$m("mzZielDatei").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;
+  if(eigeneZielURL)URL.revokeObjectURL(eigeneZielURL);eigeneZielURL=URL.createObjectURL(f);
+  setzeZiel(eigeneZielURL,f.name||"Neues Bild");e.target.value=""});
+
+const workerURL=URL.createObjectURL(new Blob([`
+self.onmessage=e=>{const{ziele,mf,spalten,zeilen,strafe}=e.data;
+  const nutz=new Array(mf.length).fill(0),w=new Array(spalten*zeilen);
+  for(let r=0;r<zeilen;r++)for(let c=0;c<spalten;c++){const z=ziele[r*spalten+c],sp=new Set();
+    if(c>0)sp.add(w[r*spalten+c-1]);
+    if(r>0)[c-1,c,c+1].forEach(n=>{if(n>=0&&n<spalten)sp.add(w[(r-1)*spalten+n])});
+    let best=-1,bA=Infinity;
+    for(let i=0;i<mf.length;i++){if(sp.has(i)&&mf.length>5)continue;
+      const m=mf[i],dr=m[0]-z[0],dg=m[1]-z[1],db=m[2]-z[2];
+      const a=Math.sqrt(dr*dr+dg*dg+db*db)+strafe*nutz[i];if(a<bA){bA=a;best=i}}
+    w[r*spalten+c]=best;nutz[best]++}
+  self.postMessage(w)};`],{type:"text/javascript"}));
+function ordneZu(mf,strafe){return new Promise((res,rej)=>{let w;
+  try{w=new Worker(workerURL)}catch(e){rej(e);return}
+  w.onmessage=ev=>{w.terminate();res(ev.data)};w.onerror=err=>{w.terminate();rej(err)};
+  w.postMessage({ziele,mf,spalten,zeilen,strafe})})}
+/* Ersatz ohne Worker, falls der Browser keinen erlaubt */
+function ordneZuDirekt(mf,strafe){const nutz=new Array(mf.length).fill(0),w=new Array(spalten*zeilen);
+  for(let r=0;r<zeilen;r++)for(let c=0;c<spalten;c++){const z=ziele[r*spalten+c],sp=new Set();
+    if(c>0)sp.add(w[r*spalten+c-1]);if(r>0)[c-1,c,c+1].forEach(n=>{if(n>=0&&n<spalten)sp.add(w[(r-1)*spalten+n])});
+    let best=-1,bA=Infinity;for(let i=0;i<mf.length;i++){if(sp.has(i)&&mf.length>5)continue;
+      const m=mf[i],dr=m[0]-z[0],dg=m[1]-z[1],db=m[2]-z[2];const a=Math.sqrt(dr*dr+dg*dg+db*db)+strafe*nutz[i];
+      if(a<bA){bA=a;best=i}}w[r*spalten+c]=best;nutz[best]++}return w}
+
+function zeichne(ctx,kp,stich,quelle){
+  for(let r=0;r<zeilen;r++)for(let c=0;c<spalten;c++){const q=quelle(wahl[r*spalten+c]);
+    if(q instanceof HTMLImageElement)crop(ctx,q,c*kp,r*kp,kp,kp);else ctx.drawImage(q,c*kp,r*kp,kp,kp);
+    if(stich>0){const z=ziele[r*spalten+c];ctx.globalAlpha=stich;ctx.fillStyle="rgb("+z[0]+","+z[1]+","+z[2]+")";
+      ctx.fillRect(c*kp,r*kp,kp,kp);ctx.globalAlpha=1}}}
+let abbruch=false;
+async function zeichneHaeppchen(ctx,kp,stich,quelle,melde){
+  for(let r=0;r<zeilen;r++){
+    if(abbruch)return false;
+    for(let c=0;c<spalten;c++){const q=quelle(wahl[r*spalten+c]);
+      if(q instanceof HTMLImageElement)crop(ctx,q,c*kp,r*kp,kp,kp);else ctx.drawImage(q,c*kp,r*kp,kp,kp);
+      if(stich>0){const z=ziele[r*spalten+c];ctx.globalAlpha=stich;ctx.fillStyle="rgb("+z[0]+","+z[1]+","+z[2]+")";
+        ctx.fillRect(c*kp,r*kp,kp,kp);ctx.globalAlpha=1}}
+    if(r%4===3){if(melde)melde(Math.round((r+1)/zeilen*100));await new Promise(requestAnimationFrame)}}
+  return true}
+
+/* Schritt 1: schnelle Vorschau */
+$m("mzLos").onclick=async()=>{
+  if(!zielImg){$m("mzStatus").textContent="Bitte zuerst ein Zielbild wählen.";return}
+  aktiv=kacheln.filter(k=>k.zustand!=="raus");
+  if(aktiv.length<2){$m("mzStatus").textContent="Zu wenige Kachelbilder – mindestens 2 werden gebraucht.";return}
+  $m("mzLos").disabled=true;$m("mzHqBtn").disabled=true;
+  spalten=+$m("mzRaster").value;const stich=+$m("mzStich").value/100,strafe=+$m("mzStrafe").value;
+  zeilen=Math.max(1,Math.round(spalten*zielImg.height/zielImg.width));
+  const t=document.createElement("canvas");t.width=spalten;t.height=zeilen;const tc=t.getContext("2d");
+  tc.drawImage(zielImg,0,0,spalten,zeilen);const zd=tc.getImageData(0,0,spalten,zeilen).data;ziele=[];
+  for(let i=0;i<zd.length;i+=4)ziele.push([zd[i],zd[i+1],zd[i+2]]);
+  const mf=aktiv.map(k=>k.farbe);
+  $m("mzStatus").textContent="Ordne Kacheln zu…";
+  try{wahl=await ordneZu(mf,strafe)}catch(e){wahl=ordneZuDirekt(mf,strafe)}
+  const kp=Math.max(4,Math.min(24,Math.floor(1600/Math.max(spalten,zeilen)))),out=$m("mzVorschau");
+  out.width=spalten*kp;out.height=zeilen*kp;zeichne(out.getContext("2d"),kp,stich,i=>aktiv[i].img);
+  out.style.display="block";
+  $m("mzStatus").textContent="Vorschau fertig: "+spalten+" × "+zeilen+" Kacheln. Zufrieden? Dann in hoher Auflösung rendern.";
+  $m("mzAnalyse").innerHTML='<b class="t">Farbanalyse</b>'+luecken(ziele,mf);$m("mzAnalyse").style.display="block";
+  hqCanvas=null;$m("mzSpeichern2").disabled=false;
+  $m("mzLos").disabled=false;$m("mzHqBtn").disabled=false};
+
+/* Schritt 2: hohe Auflösung (Grenzen fürs Handy etwas enger) */
+$m("mzAbbruch").onclick=()=>{abbruch=true;$m("mzSpinnerText").textContent="Breche ab…"};
+$m("mzHqBtn").onclick=async()=>{
+  abbruch=false;
+  $m("mzHqBtn").disabled=true;$m("mzLos").disabled=true;$m("mzSpinner").classList.add("aktiv");
+  const MAX_KANTE=8192,MAX_FLAECHE=12000000,wunsch=+$m("mzHq").value,stich=+$m("mzStich").value/100;
+  const kp=Math.max(4,Math.min(wunsch,Math.floor(MAX_KANTE/spalten),Math.floor(MAX_KANTE/zeilen),
+    Math.floor(Math.sqrt(MAX_FLAECHE/(spalten*zeilen)))));
+  $m("mzSpinnerText").textContent="Bereite Kacheln vor…";
+  await new Promise(requestAnimationFrame);
+  try{
+    const hk=[];
+    for(let n=0;n<aktiv.length;n++){
+      if(abbruch)break;
+      const cv=document.createElement("canvas");cv.width=kp;cv.height=kp;crop(cv.getContext("2d"),aktiv[n].img,0,0,kp,kp);hk.push(cv);
+      if(n%12===11){$m("mzSpinnerText").textContent="Bereite Kacheln vor… "+Math.round((n+1)/aktiv.length*100)+"%";await new Promise(requestAnimationFrame)}}
+    if(!abbruch){
+      const cv=document.createElement("canvas");cv.width=spalten*kp;cv.height=zeilen*kp;
+      const fertig=await zeichneHaeppchen(cv.getContext("2d"),kp,stich,i=>hk[i],
+        p=>$m("mzSpinnerText").textContent="Rendere "+(spalten*kp)+" × "+(zeilen*kp)+" px… "+p+"%");
+      if(fertig){
+        hqCanvas=cv;hqCanvas.id="mzCanvas";$m("mzBuehne").replaceChild(hqCanvas,$m("mzCanvas"));
+        $m("mzModal").classList.add("aktiv");resetZoom();
+        $m("mzStatus").textContent="Fertig: "+hqCanvas.width+" × "+hqCanvas.height+" px."+(kp<wunsch?" (Kachelgröße auf "+kp+" px begrenzt, mehr schafft der Browser nicht.)":"");
+        $m("mzSpeichern2").disabled=false;
+      }
+    }
+    if(abbruch)$m("mzStatus").textContent="Rendern abgebrochen. Du kannst es mit kleineren Werten erneut versuchen.";
+  }catch(e){$m("mzStatus").textContent="Zu groß für dieses Gerät – bitte Kachelgröße oder Kacheln pro Zeile verringern."}
+  $m("mzSpinner").classList.remove("aktiv");$m("mzHqBtn").disabled=false;$m("mzLos").disabled=false;abbruch=false};
+
+/* Zoom und Verschieben im Ergebnis */
+let sc=1,ox=0,oy=0,startD=0,startS=1,letzt=null;const buehne=$m("mzBuehne"),zg=new Map();
+function anw(){$m("mzCanvas").style.transform="translate("+ox+"px,"+oy+"px) scale("+sc+")"}
+function resetZoom(){const b=buehne.getBoundingClientRect(),c=$m("mzCanvas");
+  sc=Math.min(b.width/c.width,b.height/c.height);ox=(b.width-c.width*sc)/2;oy=(b.height-c.height*sc)/2;anw()}
+function zoomUm(mx,my,f){const neu=Math.max(.05,Math.min(8,sc*f));f=neu/sc;ox=mx-(mx-ox)*f;oy=my-(my-oy)*f;sc=neu;anw()}
+buehne.addEventListener("wheel",e=>{e.preventDefault();const r=buehne.getBoundingClientRect();
+  zoomUm(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.15:1/1.15)},{passive:false});
+buehne.addEventListener("pointerdown",e=>{buehne.setPointerCapture(e.pointerId);zg.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  letzt={x:e.clientX,y:e.clientY};if(zg.size===2){const[a,b]=[...zg.values()];startD=Math.hypot(a.x-b.x,a.y-b.y);startS=sc}});
+buehne.addEventListener("pointermove",e=>{if(!zg.has(e.pointerId))return;zg.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(zg.size===2){const[a,b]=[...zg.values()],r=buehne.getBoundingClientRect();const d=Math.hypot(a.x-b.x,a.y-b.y);
+    zoomUm((a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top,(startS*d/startD)/sc)}
+  else if(letzt){ox+=e.clientX-letzt.x;oy+=e.clientY-letzt.y;letzt={x:e.clientX,y:e.clientY};anw()}});
+function los(e){zg.delete(e.pointerId);const r=[...zg.values()][0];letzt=r?{...r}:null}
+buehne.addEventListener("pointerup",los);buehne.addEventListener("pointercancel",los);
+$m("mzModalZu").onclick=()=>$m("mzModal").classList.remove("aktiv");
+function zeigeImBetrachter(cv){
+  cv.id="mzCanvas";$m("mzBuehne").replaceChild(cv,$m("mzCanvas"));
+  $m("mzModal").classList.add("aktiv");resetZoom()}
+$m("mzVorschau").addEventListener("click",()=>{
+  const v=$m("mzVorschau");if(v.style.display==="none"||!v.width)return;
+  const cv=document.createElement("canvas");cv.width=v.width;cv.height=v.height;
+  cv.getContext("2d").drawImage(v,0,0);zeigeImBetrachter(cv)});
+
+/* Speichern: über das Teilen-Menü (Android/iPhone), sonst als Download */
+function aufleuchten(k){if(!k)return;k.classList.add("gespeichert");setTimeout(()=>k.classList.remove("gespeichert"),900)}
+function speichern(knopf){
+  const cv=hqCanvas||($m("mzVorschau").style.display!=="none"?$m("mzVorschau"):null);
+  if(!cv){$m("mzStatus").textContent="Erst eine Vorschau erzeugen, dann speichern.";return}
+  $m("mzStatus").textContent="Speichere…";
+  cv.toBlob(async b=>{if(!b){$m("mzStatus").textContent="Speichern hat nicht geklappt.";return}
+    const f=new File([b],"mosaik.png",{type:"image/png"});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Mosaik"});aufleuchten(knopf);$m("mzStatus").textContent="Gespeichert bzw. geteilt.";return}}
+    catch(e){if(e.name==="AbortError")return}
+    const a=document.createElement("a");a.download="mosaik.png";a.href=URL.createObjectURL(b);
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    aufleuchten(knopf);$m("mzStatus").textContent="Als mosaik.png gespeichert (Download-Ordner)."},"image/png")}
+$m("mzSpeichern").onclick=()=>speichern($m("mzSpeichern"));$m("mzSpeichern2").onclick=()=>speichern($m("mzSpeichern2"));
+
+/* Öffnen / Schließen */
+$m("mzOpen").onclick=()=>{$m("mosaik").classList.add("open");$m("mosaik").scrollTop=0;ladeKacheln()};
+$m("mzZu").onclick=()=>{$m("mzModal").classList.remove("aktiv");$m("mosaik").classList.remove("open")};
+})();
+
+/* ===================== Menü + Google-Drive-Abgleich ===================== */
+(function(){
+const $d=id=>document.getElementById(id);
+const API="https://www.googleapis.com/drive/v3",UPL="https://www.googleapis.com/upload/drive/v3/files";
+const SCOPE="https://www.googleapis.com/auth/drive",ORDNER_NAME="Noahs App Bilder";
+const ls={get:k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const ss={get:k=>{try{return sessionStorage.getItem(k)||""}catch(e){return""}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+const ruecksprung=location.origin+location.pathname;
+const webadresse=/^https?:$/.test(location.protocol);
+let token="",laeuft=false,nochmal=false,timer=null;
+
+/* --- Menü --- */
+$d("menuBtn").onclick=()=>$d("menu").classList.add("open");
+$d("menu").onclick=e=>{if(e.target.id==="menu")$d("menu").classList.remove("open")};
+$d("menuSpeicher").onclick=()=>{$d("menu").classList.remove("open");oeffneSpeicher()};
+$d("spZu").onclick=()=>$d("speicher").classList.remove("open");
+
+function oeffneSpeicher(){
+  $d("spClient").value=ls.get("driveClientId");$d("spOrdner").value=ls.get("driveOrdnerLink");
+  $d("spAdresse").textContent=webadresse?location.origin:"(keine Webadresse)";
+  $d("spRueck").textContent=webadresse?ruecksprung:"(keine Webadresse)";
+  $d("spWarn").style.display=webadresse?"none":"block";
+  zeigeZustand();$d("speicher").classList.add("open")}
+
+function zeigeZustand(text){
+  const verbunden=!!ls.get("driveClientId"),angemeldet=gueltigesToken();
+  $d("menuBtn").classList.toggle("ok",verbunden&&angemeldet);
+  $d("menuBtn").classList.toggle("warn",verbunden&&!angemeldet);
+  $d("spAbgleich").disabled=!angemeldet;$d("spAbmelden").style.display=angemeldet?"":"none";
+  $d("spAnmelden").textContent=angemeldet?"Neu anmelden":"Speichern und mit Google anmelden";
+  $d("spStatus").textContent=text||(!verbunden?"Noch nicht verbunden. Bilder liegen nur auf diesem Gerät."
+    :angemeldet?"Verbunden mit Google Drive."+(ls.get("driveLetzter")?" Letzter Abgleich: "+ls.get("driveLetzter"):"")
+    :"Anmeldung abgelaufen. Bitte neu anmelden, dann geht der Abgleich weiter.")}
+
+/* --- Anmeldung (Google OAuth, Weiterleitung) --- */
+function gueltigesToken(){const t=ss.get("driveToken"),bis=+ss.get("driveBis");
+  if(t&&bis>Date.now()+60000){token=t;return true}token="";return false}
+function liesRueckkehr(){
+  if(!location.hash.includes("access_token="))return;
+  const p=new URLSearchParams(location.hash.slice(1));
+  if(p.get("state")===ss.get("driveState")){ss.set("driveToken",p.get("access_token"));
+    ss.set("driveBis",String(Date.now()+(+p.get("expires_in")||3600)*1000))}
+  history.replaceState(null,"",location.pathname+location.search)}
+function anmelden(){
+  const cid=$d("spClient").value.trim();
+  if(!webadresse){zeigeZustand("Die Anmeldung geht nur, wenn die App über eine Webadresse (https://…) läuft.");return}
+  if(!/\.apps\.googleusercontent\.com$/.test(cid)){zeigeZustand("Die Client-ID endet auf „.apps.googleusercontent.com“. Bitte prüfen.");return}
+  ls.set("driveClientId",cid);
+  const link=$d("spOrdner").value.trim();if(link!==ls.get("driveOrdnerLink")){ls.set("driveOrdnerLink",link);ls.set("driveOrdnerId","")}
+  const st=Math.random().toString(36).slice(2);ss.set("driveState",st);
+  location.href="https://accounts.google.com/o/oauth2/v2/auth?"+new URLSearchParams({client_id:cid,redirect_uri:ruecksprung,
+    response_type:"token",scope:SCOPE,include_granted_scopes:"true",state:st,prompt:"select_account"})}
+function abmelden(){const t=ss.get("driveToken");
+  if(t)fetch("https://oauth2.googleapis.com/revoke?token="+encodeURIComponent(t),{method:"POST"}).catch(()=>{});
+  ss.del("driveToken");ss.del("driveBis");token="";zeigeZustand("Abgemeldet. Die Bilder auf diesem Gerät bleiben erhalten.")}
+$d("spAnmelden").onclick=anmelden;$d("spAbmelden").onclick=abmelden;
+$d("spAbgleich").onclick=()=>abgleich();
+document.querySelectorAll("#speicher .spKopie").forEach(b=>b.onclick=async()=>{
+  try{await navigator.clipboard.writeText($d(b.dataset.ziel).textContent);b.textContent="✓ kopiert";setTimeout(()=>b.textContent="Kopieren",1200)}catch(e){}});
+
+/* --- Drive-Aufrufe --- */
+async function drive(url,opt={}){
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:"Bearer "+token}});
+  if(r.status===401){ss.del("driveToken");token="";throw new Error("abgelaufen")}
+  if(!r.ok)throw new Error(r.status+" "+(await r.text()).slice(0,200));return r}
+function ordnerIdAus(v){v=(v||"").trim();if(!v)return"";
+  const m=v.match(/folders\/([\w-]+)/)||v.match(/[?&]id=([\w-]+)/);return m?m[1]:v}
+async function ordner(){
+  let id=ls.get("driveOrdnerId")||ordnerIdAus(ls.get("driveOrdnerLink"));
+  if(id){await drive(API+"/files/"+id+"?fields=id&supportsAllDrives=true");ls.set("driveOrdnerId",id);return id}
+  const q=encodeURIComponent("name='"+ORDNER_NAME+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  const f=await (await drive(API+"/files?q="+q+"&fields=files(id)")).json();
+  if(f.files.length)id=f.files[0].id;
+  else id=(await (await drive(API+"/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({name:ORDNER_NAME,mimeType:"application/vnd.google-apps.folder"})})).json()).id;
+  ls.set("driveOrdnerId",id);return id}
+async function alleDateien(oid){const out=[];let pt="";
+  const q=encodeURIComponent("'"+oid+"' in parents and mimeType contains 'image/' and trashed=false");
+  do{const r=await (await drive(API+"/files?q="+q+"&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,createdTime,appProperties)"+
+      "&supportsAllDrives=true&includeItemsFromAllDrives=true"+(pt?"&pageToken="+pt:""))).json();
+    out.push(...r.files);pt=r.nextPageToken||""}while(pt);return out}
+
+/* Kategorie, Herz und Datum reisen als unsichtbare Zusatzangaben an der Datei mit */
+const sig=it=>(it.cat||"")+"|"+(it.fav?1:0);
+const props=it=>({noahId:it.id,cat:it.cat||"",fav:it.fav?"1":"0",date:String(it.date||Date.now())});
+const endung=t=>({"image/png":"png","image/gif":"gif","image/webp":"webp","image/heic":"heic"}[t]||"jpg");
+
+async function hochladen(it,oid){
+  const typ=it.blob.type||"image/jpeg",d=new Date(it.date||Date.now()),z=n=>String(n).padStart(2,"0");
+  const meta={name:"Noah_"+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"_"+it.id+"."+endung(typ),
+    parents:[oid],appProperties:props(it)};
+  const fd=new FormData();fd.append("metadata",new Blob([JSON.stringify(meta)],{type:"application/json"}));fd.append("file",it.blob);
+  const r=await (await drive(UPL+"?uploadType=multipart&fields=id&supportsAllDrives=true",{method:"POST",body:fd})).json();
+  it.driveId=r.id;it.syncSig=sig(it);rohSpeichern(it)}
+async function eigenschaften(it){
+  await drive(API+"/files/"+it.driveId+"?fields=id&supportsAllDrives=true",{method:"PATCH",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({appProperties:props(it)})});
+  it.syncSig=sig(it);rohSpeichern(it)}
+async function holen(f){
+  const b=await (await drive(API+"/files/"+f.id+"?alt=media&supportsAllDrives=true")).blob();
+  const blob=new Blob([b],{type:f.mimeType||b.type||"image/jpeg"});let thumb=blob;try{thumb=await makeThumb(blob)}catch(e){}
+  const a=f.appProperties||{};
+  const it={id:a.noahId&&!items.some(x=>x.id===a.noahId)?a.noahId:"d"+f.id,blob,thumb,
+    date:+a.date||Date.parse(f.createdTime)||Date.now(),cat:a.cat||null,fav:a.fav==="1",driveId:f.id};
+  it.syncSig=sig(it);items.push(it);rohSpeichern(it)}
+
+/* --- Der eigentliche Abgleich --- */
+async function abgleich(){
+  if(!ls.get("driveClientId")||!gueltigesToken()){zeigeZustand();return}
+  if(laeuft){nochmal=true;return}laeuft=true;
+  let hoch=0,runter=0,weg=0,geaendert=false;
+  try{
+    zeigeZustand("Gleiche ab…");const oid=await ordner();
+    /* 1. Auf diesem Gerät gelöschte Bilder im Drive in den Papierkorb legen */
+    const papierkorb=JSON.parse(ls.get("drivePapierkorb")||"[]");
+    for(const id of [...papierkorb]){
+      try{await drive(API+"/files/"+id+"?supportsAllDrives=true",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})})}
+      catch(e){if(!/^404/.test(e.message))throw e}
+      papierkorb.splice(papierkorb.indexOf(id),1);ls.set("drivePapierkorb",JSON.stringify(papierkorb))}
+    /* 2. Liste aus dem Drive holen */
+    const fern=await alleDateien(oid),fernMap=new Map(fern.map(f=>[f.id,f]));
+    /* 3. Im Drive gelöschte Bilder auch hier entfernen */
+    for(const it of [...items])if(it.driveId&&!fernMap.has(it.driveId)){
+      rohEntfernen(it.id);items=items.filter(x=>x!==it);weg++;geaendert=true}
+    /* 4. Neue und geänderte Bilder von hier hochladen */
+    const neu=items.filter(it=>!it.driveId&&it.blob instanceof Blob&&it.blob.size);
+    for(const it of neu){zeigeZustand("Lade hoch… "+(hoch+1)+" von "+neu.length);await hochladen(it,oid);hoch++}
+    for(const it of items)if(it.driveId&&it.syncSig!==sig(it))await eigenschaften(it);
+    /* 5. Neue Bilder aus dem Drive holen, Kategorien/Herz vom anderen Gerät übernehmen */
+    const bekannt=new Set(items.map(it=>it.driveId).filter(Boolean));
+    const fehlt=fern.filter(f=>!bekannt.has(f.id));
+    for(const f of fehlt){zeigeZustand("Hole Bilder… "+(runter+1)+" von "+fehlt.length);await holen(f);runter++;geaendert=true;
+      if(runter%5===0)render()}
+    for(const it of items){const f=it.driveId&&fernMap.get(it.driveId);if(!f||!f.appProperties)continue;
+      const a=f.appProperties,c=a.cat||null,fv=a.fav==="1";
+      if((c!==(it.cat||null)||fv!==!!it.fav)&&it.syncSig===sig(it)){it.cat=c;it.fav=fv;it.syncSig=sig(it);rohSpeichern(it);geaendert=true}}
+    const d=new Date();ls.set("driveLetzter",d.toLocaleDateString("de-DE")+" "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));
+    zeigeZustand("Fertig. "+hoch+" hochgeladen, "+runter+" geholt"+(weg?", "+weg+" entfernt":"")+".");
+  }catch(e){zeigeZustand(e.message==="abgelaufen"?undefined:"Abgleich fehlgeschlagen: "+e.message)}
+  laeuft=false;if(geaendert)render();
+  if(nochmal){nochmal=false;bald()}}
+function bald(){clearTimeout(timer);timer=setTimeout(abgleich,2500)}
+
+/* --- Änderungen in der App mitbekommen --- */
+const rohSpeichern=save,rohEntfernen=remove;
+save=function(it){rohSpeichern(it);if(ls.get("driveClientId"))bald()};
+remove=function(id){const it=items.find(x=>x.id===id);rohEntfernen(id);
+  if(it&&it.driveId){const p=JSON.parse(ls.get("drivePapierkorb")||"[]");p.push(it.driveId);ls.set("drivePapierkorb",JSON.stringify(p));bald()}};
+
+window.driveStart=()=>{liesRueckkehr();zeigeZustand();
+  if(ls.get("driveClientId")&&gueltigesToken())abgleich();
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&ls.get("driveClientId")&&gueltigesToken())bald()})};
+})();
+</script>
+
+</body>
+</html>
